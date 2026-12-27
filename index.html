@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>우주의 자마 전투</title>
+<meta name="description" content="전투 코끼리와 누미디아 기병으로 적군을 날려버리는 무료 브라우저 전투 게임" />
+<meta property="og:title" content="우주의 자마 전투" />
+<meta property="og:description" content="전투 코끼리로 돌격! 설치 없이 PC 브라우저에서 무료 플레이" />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://albertkang402.github.io/zama-battle/" />
+<meta property="og:image" content="https://albertkang402.github.io/zama-battle/cover.jpg" />
+<meta name="twitter:card" content="summary_large_image" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐘</text></svg>" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Cinzel:wght@700;900&family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="style.css" />
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+  "rapier": "https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.14.0/+esm"
+} }
+</script>
+</head>
+<body>
+<div id="app">
+  <canvas id="c" tabindex="0"></canvas>
+  <div id="speedlines"></div>
+  <div id="vignette"></div>
+  <div id="lowhp"></div>
+  <div id="flash"></div>
+  <div id="fx-layer"></div>
+
+  <!-- ===== HUD ===== -->
+  <div id="hud" class="hidden">
+    <div id="morale">
+      <div class="side left" id="m-left">
+        <div class="flag" id="m-left-flag"></div>
+        <div class="mm"><div class="mname"><b id="m-left-name">카르타고</b><span id="m-left-count">0</span></div>
+          <div class="mbar"><i class="lag" id="m-left-lag"></i><i class="fill" id="m-left-fill"></i></div></div>
+      </div>
+      <div class="vs"><span id="clock">0:00</span><small>사기</small></div>
+      <div class="side right" id="m-right">
+        <div class="mm"><div class="mname"><span id="m-right-count">0</span><b id="m-right-name">로마</b></div>
+          <div class="mbar"><i class="lag" id="m-right-lag"></i><i class="fill" id="m-right-fill"></i></div></div>
+        <div class="flag" id="m-right-flag"></div>
+      </div>
+    </div>
+
+    <div id="hero">
+      <div class="portrait" id="portrait"><span id="portrait-ico">🐘</span></div>
+      <div class="hp-box">
+        <div class="name"><span id="hero-role">전투 코끼리</span> 기수 <b>우주</b></div>
+        <div class="bar hp"><i id="hp-lag"></i><i id="hp-fill"></i><em id="hp-txt"></em></div>
+        <div class="bar st"><i id="st-fill"></i><em>질주 <kbd>Shift</kbd></em></div>
+        <div class="bar sp" id="sp-bar"><i id="sp-fill"></i><em id="sp-txt">필살기 <kbd>Q</kbd></em></div>
+      </div>
+    </div>
+
+    <div id="orders">
+      <div class="ttl">군령</div>
+      <div class="cmd" data-o="charge"><kbd>1</kbd><span>전군 돌격</span></div>
+      <div class="cmd" data-o="hold"><kbd>2</kbd><span>대열 유지</span></div>
+      <div class="cmd" data-o="follow"><kbd>3</kbd><span>나를 따르라</span></div>
+    </div>
+
+    <div id="weapons">
+      <div class="w" id="w-spear"><div class="ico">🔱</div><div class="wl"><b>창</b><small><kbd>Space</kbd> 찌르기</small></div></div>
+      <div class="w" id="w-bow"><div class="ico">🏹</div><div class="wl"><b id="bow-name">활</b><small><kbd>'</kbd> 조준 · <kbd>Space</kbd> 발사</small><div class="ammo" id="ammo"></div></div></div>
+      <div class="swap"><kbd>J</kbd> 무기 전환</div>
+    </div>
+
+    <div id="mapbox"><canvas id="minimap" width="200" height="180"></canvas><div class="mlabel">자마 평원 <small>Tab 전술 시점</small></div></div>
+
+    <div id="combo" class="hidden"><b id="combo-n">0</b><span>COMBO</span><i><u id="combo-bar"></u></i></div>
+    <div id="banner"><div id="banner-main"></div><div id="banner-sub"></div></div>
+    <div id="toast"></div>
+    <div id="aimhint" class="hidden">🎯 조준 중 — 마우스 또는 <kbd>↑↓←→</kbd>로 목표 지정 · <kbd>Space</kbd> 발사 · <kbd>'</kbd> 해제</div>
+    <div id="countdown"></div>
+    <div id="keys">WASD 이동 · Shift 질주 · Space 창/발사 · J 무기 전환 · ' 활 조준 · Q 필살기 · 1/2/3 군령 · Tab 전술 시점 · Esc 일시정지</div>
+  </div>
+
+  <!-- ===== 로딩 ===== -->
+  <div class="screen show" id="s-loading"><div class="load"><div class="spin"></div><div id="loading-txt">전장을 준비하는 중...</div></div></div>
+
+  <!-- ===== 타이틀 / 진영 선택 ===== -->
+  <div class="screen" id="s-title">
+    <div class="title-wrap">
+      <div class="year">BC 202 · ZAMA REGIA</div>
+      <h1><span class="t1">우주의</span><span class="t2">자마 전투</span></h1>
+      <p class="tag">한니발과 스키피오, 운명을 건 최후의 결전.<br/>어느 편에서 싸울지 고르고, 적군을 <b>뻥뻥</b> 날려버려라!</p>
+      <div class="cards">
+        <button class="card-f carthage" data-f="carthage">
+          <div class="cf-top"><span class="cf-ico">🐘</span><div><small>한니발 측 · 카르타고</small><h3>전투 코끼리</h3></div></div>
+          <p>거대한 코끼리 위 망루의 기수 우주. 느리지만 압도적인 힘으로 로마 군단을 짓밟는다.</p>
+          <ul>
+            <li><span>체력</span><i style="--v:95%"></i></li>
+            <li><span>속도</span><i style="--v:40%"></i></li>
+            <li><span>창</span><i style="--v:100%"></i></li>
+            <li><span>활</span><i style="--v:70%"></i></li>
+          </ul>
+          <div class="cf-sp">🔥 불화살 3연발 · 필살기 <b>대지 진동</b></div>
+          <div class="cf-key"><kbd>1</kbd> 또는 클릭</div>
+        </button>
+        <button class="card-f rome" data-f="rome">
+          <div class="cf-top"><span class="cf-ico">🐎</span><div><small>스키피오 측 · 로마 &amp; 누미디아</small><h3>누미디아 기병</h3></div></div>
+          <p>바람처럼 달리는 말 위의 기수 우주. 치고 빠지며 코끼리와 카르타고 군을 흔든다.</p>
+          <ul>
+            <li><span>체력</span><i style="--v:45%"></i></li>
+            <li><span>속도</span><i style="--v:100%"></i></li>
+            <li><span>창</span><i style="--v:60%"></i></li>
+            <li><span>활</span><i style="--v:100%"></i></li>
+          </ul>
+          <div class="cf-sp">🏹 관통 속사 · 필살기 <b>질풍 투창</b></div>
+          <div class="cf-key"><kbd>2</kbd> 또는 클릭</div>
+        </button>
+      </div>
+      <div class="howto">
+        <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 이동 · <kbd>Shift</kbd> 질주(짓밟기)</div>
+        <div><kbd>J</kbd> 창 ⇄ 활 전환 · <kbd>Space</kbd> 창 찌르기</div>
+        <div><kbd>'</kbd> 활 조준 · <kbd>Space</kbd> 발사 (조준 없이 쏘면 자동 조준)</div>
+        <div><kbd>Q</kbd> 필살기 · <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> 아군 군령 · <kbd>Tab</kbd> 전술 시점</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 브리핑 ===== -->
+  <div class="screen" id="s-intro">
+    <div class="card scroll">
+      <div class="in-stage" id="in-side">한니발 측</div>
+      <h2 id="in-title"></h2>
+      <p id="in-brief"></p>
+      <div class="goal" id="in-goal"></div>
+      <button id="btn-begin" class="btn">출전! <small>(Enter)</small></button>
+    </div>
+  </div>
+
+  <!-- ===== 일시정지 ===== -->
+  <div class="screen" id="s-pause">
+    <div class="card">
+      <h2>일시 정지</h2>
+      <button id="btn-resume" class="btn">계속하기</button>
+      <button id="btn-restart" class="btn ghost">전투 재시작</button>
+      <button id="btn-mute" class="btn ghost">소리 끄기</button>
+      <button id="btn-quit" class="btn ghost">진영 선택으로</button>
+      <div class="howto small">
+        <div><kbd>WASD</kbd> 이동 · <kbd>Shift</kbd> 질주 · <kbd>Space</kbd> 창/발사</div>
+        <div><kbd>J</kbd> 무기 전환 · <kbd>'</kbd> 활 조준 (마우스/방향키로 목표)</div>
+        <div><kbd>Q</kbd> 필살기 · <kbd>1/2/3</kbd> 돌격/대열/추종 · <kbd>M</kbd> 음소거</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 결과 ===== -->
+  <div class="screen" id="s-result">
+    <div class="card result">
+      <div class="r-head" id="r-head">승리!</div>
+      <div class="r-sub" id="r-sub"></div>
+      <div class="r-body">
+        <div class="grade" id="r-grade">S</div>
+        <dl>
+          <dt>날려버린 적</dt><dd id="r-kills"></dd>
+          <dt>최대 콤보</dt><dd id="r-combo"></dd>
+          <dt>전투 시간</dt><dd id="r-time"></dd>
+          <dt>화살 명중</dt><dd id="r-acc"></dd>
+          <dt>적 장군</dt><dd id="r-gen"></dd>
+        </dl>
+      </div>
+      <button id="btn-r-retry" class="btn">다시 싸우기</button>
+      <button id="btn-r-swap" class="btn ghost">반대 진영으로</button>
+      <button id="btn-r-title" class="btn ghost">진영 선택으로</button>
+    </div>
+  </div>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
