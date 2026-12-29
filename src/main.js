@@ -14,14 +14,15 @@ import { initCombat, updateProjectiles, clearProjectiles } from './combat.js';
 import { initPlayerFX, createPlayer, updatePlayer, hideAim } from './player.js';
 import { initFX, updateFX, clearFX, juice, shake, flash, setParticleScale, dust } from './fx.js';
 import { hud } from './hud.js';
-import { initAudio, sfx, setMuted, isMuted, startMusic, stopMusic, setIntensity, setBattleSound } from './audio.js';
+import { initAudio, sfx, setMuted, isMuted, startMusic, stopMusic, setIntensity, setBattleSound, audioBlocked } from './audio.js';
+import { pad, BTN } from './pad.js';
 
 const $ = (id) => document.getElementById(id);
 
 // ---------- 입력 ----------
 const input = {
   keys: new Set(), pressedSet: new Set(),
-  down(c) { return this.keys.has(c); },
+  down(c) { return this.keys.has(c) || (c === 'Space' && G.state === 'play' && (pad.down(BTN.X) || pad.down(BTN.RT))); },
   pressed(c) { return this.pressedSet.has(c); },
   endFrame() { this.pressedSet.clear(); },
 };
@@ -32,6 +33,7 @@ addEventListener('keydown', (e) => {
   if (BLOCK.includes(e.code)) e.preventDefault();
   if (!e.repeat) input.pressedSet.add(e.code);
   input.keys.add(e.code);
+  pad.setActive(false);
   initAudio();
   onKey(e);
 });
@@ -40,7 +42,9 @@ addEventListener('blur', () => { input.keys.clear(); if (G.state === 'play') set
 const mouse = { x: 0, y: 0, moved: 0 };
 addEventListener('mousemove', (e) => {
   mouse.x = (e.clientX / innerWidth) * 2 - 1; mouse.y = -(e.clientY / innerHeight) * 2 + 1;
-  if (Math.abs(e.movementX) + Math.abs(e.movementY) > 1) mouse.moved = performance.now();
+  const mv = Math.abs(e.movementX) + Math.abs(e.movementY);
+  if (mv > 6) pad.setActive(false);
+  if (mv > 1 && !pad.active) mouse.moved = performance.now();
 });
 canvas.addEventListener('mousedown', (e) => {
   initAudio();
@@ -124,9 +128,10 @@ function onResize() {
   setParticleScale(innerHeight * renderer.getPixelRatio());
 }
 addEventListener('resize', onResize);
+addEventListener('pointerdown', () => pad.setActive(false));
 
 // ---------- 카메라 ----------
-const cam = { yaw: 0, zoom: 1, tactical: false, pos: new THREE.Vector3(0, 60, -120), look: new THREE.Vector3(), introT: 0, titleA: 0, endA: 0 };
+const cam = { yaw: 0, off: 0, zoom: 1, tactical: false, pos: new THREE.Vector3(0, 60, -120), look: new THREE.Vector3(), introT: 0, titleA: 0, endA: 0 };
 const _tp = new THREE.Vector3(), _tl = new THREE.Vector3(), _ray = new THREE.Raycaster(), _ndc = new THREE.Vector2();
 function updateCamera(rdt) {
   const P = G.player;
@@ -159,6 +164,7 @@ function updateCamera(rdt) {
       let wantYaw = P.yaw;
       if (P.aiming && P.weapon === 'bow') wantYaw = Math.atan2(P.aimTarget.x - P.pos.x, P.aimTarget.z - P.pos.z);
       cam.yaw = dampAngle(cam.yaw, wantYaw, P.aiming ? 6 : 3.5, rdt);
+      cam.off = damp(cam.off, P.aiming ? 0 : -pad.rx * 1.9, 6, rdt); // 패드 오른쪽 스틱: 둘러보기
       behind(P, _tp); lookAtP(P, _tl);
       k = 9; kl = 12;
       fov = 58 + (P.charging ? 8 : 0) - (P.aiming ? 6 : 0);
@@ -185,13 +191,13 @@ function behind(P, out) {
   const dist = (el ? 19 : 12.5) * cam.zoom * (aim ? 0.6 : 1);
   const h = (el ? 12.5 : 6.4) * cam.zoom * (aim ? (el ? 1.05 : 0.85) : 1);
   const side = aim ? (el ? 3.6 : 1.6) : 0;
-  const sx = Math.sin(cam.yaw), sz = Math.cos(cam.yaw);
+  const sx = Math.sin(cam.yaw + cam.off), sz = Math.cos(cam.yaw + cam.off);
   return out.set(P.pos.x - sx * dist - sz * side, P.pos.y + h, P.pos.z - sz * dist + sx * side);
 }
 function lookAtP(P, out) {
   const el = P.kind === 'elephant';
   const aim = P.aiming && P.weapon === 'bow';
-  const sx = Math.sin(cam.yaw), sz = Math.cos(cam.yaw);
+  const sx = Math.sin(cam.yaw + cam.off), sz = Math.cos(cam.yaw + cam.off);
   if (aim) { out.copy(P.pos).lerp(P.aimTarget, 0.55); out.y = Math.max(out.y, P.pos.y + 1.5); out.x -= sz * 1.2; out.z += sx * 1.2; return out; }
   return out.set(P.pos.x + sx * 9, P.pos.y + (el ? 4.5 : 2.4), P.pos.z + sz * 9);
 }
@@ -214,7 +220,54 @@ function mouseGround(out) {
 }
 
 // ---------- 화면/상태 ----------
-function showScreen(id) { document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('show', s.id === id)); }
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('show', s.id === id));
+  screenT = 0; pad.swallow(); setSel(0);
+}
+// ---------- 패드: 메뉴 선택 + 전투 버튼 ----------
+let sel = 0, screenT = 0, lastTrauma = 0, wasConnected = false;
+const menuItems = () => [...document.querySelectorAll('.screen.show .card-f, .screen.show .btn')];
+function setSel(i) {
+  document.querySelectorAll('.sel').forEach((b) => b.classList.remove('sel'));
+  const items = menuItems(); if (!items.length) return;
+  sel = (i + items.length) % items.length;
+  if (pad.active) items[sel].classList.add('sel');
+}
+function updatePad(rdt) {
+  const wasActive = pad.active;
+  pad.poll(rdt); screenT += rdt;
+  if (pad.connected !== wasConnected) {
+    wasConnected = pad.connected;
+    document.body.classList.toggle('pad-on', pad.connected);
+    if (!pad.connected && wasActive && G.state === 'play') { setPause(true); return; }
+  }
+  if (pad.active !== wasActive) setSel(sel);
+  if (!pad.active) return;
+  if (pad.now.size > pad.prev.size) initAudio();
+  document.body.classList.toggle('no-sound', audioBlocked() && !isMuted());
+
+  if (document.querySelector('.screen.show')) {
+    if (screenT < 0.45) return; // 전투 중 연타가 메뉴 선택으로 이어지지 않게
+    if (pad.nav) { setSel(sel + (pad.nav === 'up' || pad.nav === 'left' ? -1 : 1)); sfx.ui(); }
+    if (pad.pressed(BTN.A)) { const b = menuItems()[sel]; if (b) { b.click(); return; } }
+    if (G.state === 'intro') { if (pad.pressed(BTN.MENU)) beginPlay(); else if (pad.pressed(BTN.B)) goTitle(); }
+    else if (G.state === 'pause' && (pad.pressed(BTN.B) || pad.pressed(BTN.MENU))) setPause(false);
+    return;
+  }
+  if (G.state !== 'play') return;
+  mouse.moved = 0;
+  if (pad.pressed(BTN.MENU)) { setPause(true); return; }
+  if (pad.pressed(BTN.X) || pad.pressed(BTN.RT)) input.pressedSet.add('Space');
+  if (pad.pressed(BTN.Y) || pad.pressed(BTN.RB)) input.pressedSet.add('KeyJ');
+  if (pad.pressed(BTN.B)) input.pressedSet.add('KeyQ');
+  if (pad.pressed(BTN.VIEW)) onKey({ code: 'Tab' });
+  if (pad.pressed(BTN.UP)) onKey({ code: 'Digit1' });
+  if (pad.pressed(BTN.LEFT) || pad.pressed(BTN.RIGHT)) onKey({ code: 'Digit2' });
+  if (pad.pressed(BTN.DOWN)) onKey({ code: 'Digit3' });
+  // 화면이 흔들린 만큼 진동
+  const hit = juice.trauma - lastTrauma; lastTrauma = juice.trauma;
+  if (hit > 0.08) pad.rumble(hit * 1.6, hit * 2, 90 + hit * 260);
+}
 let pendingFaction = 'carthage';
 function goTitle() {
   G.state = 'title'; G.paused = false;
@@ -236,7 +289,7 @@ function startBattle(faction) {
   G.stats = { kills: 0, maxCombo: 0, time: 0, shots: 0, hits: 0, generalKO: false };
   G.combo = 0; G.comboT = 0; G.hitstop = 0; G.slowmo = 0; G.events.length = 0;
   G.battleOver = false; G.endT = 0; flags.lowE = flags.lowA = false;
-  cam.yaw = 0; cam.introT = 0; cam.tactical = false; cam.zoom = 1;
+  cam.yaw = 0; cam.off = 0; cam.introT = 0; cam.tactical = false; cam.zoom = 1;
   hud.setup();
   const F = FACTIONS[faction], E = FACTIONS[enemyOf(faction)];
   $('in-side').textContent = `${F.leader} 측 · ${F.name}`;
@@ -341,7 +394,7 @@ function handleEvents() {
       case 'reinforce': hud.toast(`📯 아군 증원 ${ev.n}명이 도착했습니다`, 2.2); break;
       case 'praise': hud.banner(ev.text, `${ev.n} 콤보!`, 'gold', 1.2); break;
       case 'special': hud.banner(ev.kind === 'elephant' ? '대지 진동!' : '질풍 투창!', '', 'gold', 1.3); break;
-      case 'spReady': sfx.ready(); hud.toast('⚡ 필살기 준비 완료! Q', 2); break;
+      case 'spReady': sfx.ready(); hud.toast(`⚡ 필살기 준비 완료! ${pad.active ? 'B 버튼' : 'Q'}`, 2); break;
       case 'weapon': hud.weapon(); break;
       case 'toast': hud.toast(ev.text, 1.8); break;
       case 'playerDown': hud.banner('우주가 쓰러졌다!', '', 'red', 2.5); break;
@@ -361,6 +414,7 @@ function frame(now) {
 function tick(rdt) {
   const _p0 = performance.now();
   if (G.state === 'loading') { renderer.render(scene, camera); return; }
+  updatePad(rdt);
   let scale = 1;
   if (G.hitstop > 0) { G.hitstop -= rdt; scale = 0.05; }
   if (G.slowmo > 0) { G.slowmo -= rdt; scale = Math.min(scale, 0.3); }

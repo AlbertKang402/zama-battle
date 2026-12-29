@@ -18,7 +18,7 @@ export const hud = {
     $('portrait-ico').textContent = G.faction === 'carthage' ? '🐘' : '🐎';
     $('hero-role').textContent = F0.heroName;
     $('bow-name').textContent = G.faction === 'carthage' ? '불화살' : '활';
-    $('sp-txt').innerHTML = (G.faction === 'carthage' ? '대지 진동' : '질풍 투창') + ' <kbd>Q</kbd>';
+    $('sp-txt').innerHTML = (G.faction === 'carthage' ? '대지 진동' : '질풍 투창') + ' <kbd class="k">Q</kbd><kbd class="p">B</kbd>';
     lastHp = 1; lastCombo = 0; spReady = false; lastAmmo = -1;
     this.weapon(); this.order();
     $('combo').classList.add('hidden');

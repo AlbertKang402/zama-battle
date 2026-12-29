@@ -3,6 +3,7 @@ let ctx = null, master = null, sfxBus = null, jingleBus = null, musicBus = null,
 let muted = false;
 const last = {};
 
+export const audioBlocked = () => !ctx || ctx.state === 'suspended';
 export function initAudio() {
   if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
   ctx = new (window.AudioContext || window.webkitAudioContext)();

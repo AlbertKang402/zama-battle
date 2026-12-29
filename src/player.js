@@ -7,6 +7,7 @@ import { queryRadius, knock } from './units.js';
 import { hitArc, hitRadius, firePlayer, ballistic, simulateArc } from './combat.js';
 import { dust, sparks, impact, ring, smoke, floatText, shake, flash, kick, hitstop, juice, fire } from './fx.js';
 import { sfx } from './audio.js';
+import { pad, BTN } from './pad.js';
 
 const CFG = {
   elephant: { maxHp: 760, walk: 7.5, run: 12.5, back: 3, turn: 1.75, accel: 3.2, r: 2.5, height: 6.6, reach: 7.2, half: 1.1, spearCd: 0.6, power: 1.55, dmgBig: 4,
@@ -97,16 +98,27 @@ export function updatePlayer(dt, input) {
       P.quoteT = 0;
       if (P.aiming) { sfx.aim(); P.aimDist = P.lock ? P.aimDist : 26; P.aimOff = 0; }
     }
+    // 패드: LT를 누르고 있는 동안 조준
+    if (pad.pressed(BTN.LT)) {
+      setWeapon(P, 'bow');
+      if (!P.aiming) { P.aiming = true; sfx.aim(); P.aimDist = 26; P.aimOff = 0; }
+    } else if (pad.released(BTN.LT)) P.aiming = false;
     if (input.down('Quote')) { P.quoteT += dt; } else { if (P.quoteT > 0.35 && P.aiming) P.aiming = false; P.quoteT = 0; }
   }
   // ---- 이동 ----
-  const fwd = canAct ? (input.down('KeyW') ? 1 : 0) - (input.down('KeyS') ? 1 : 0) : 0;
-  const turn = canAct ? (input.down('KeyA') ? 1 : 0) - (input.down('KeyD') ? 1 : 0) : 0;
-  const wantRun = canAct && (input.down('ShiftLeft') || input.down('ShiftRight')) && fwd > 0 && P.stamina > 5;
+  let fwd = canAct ? (input.down('KeyW') ? 1 : 0) - (input.down('KeyS') ? 1 : 0) : 0;
+  let turn = canAct ? (input.down('KeyA') ? 1 : 0) - (input.down('KeyD') ? 1 : 0) : 0;
+  if (canAct && !fwd && !turn && (pad.lx || pad.ly)) {
+    // 스틱: 기울인 만큼 속도/회전. 옆으로 밀면 달리면서 돌고, 조준 중에는 제자리에서 돈다
+    const m = Math.min(1, Math.hypot(pad.lx, pad.ly));
+    turn = -pad.lx;
+    fwd = pad.ly > 0.5 && Math.abs(pad.lx) < 0.8 ? -m : P.aiming ? -pad.ly : pad.ly > 0.5 ? 0 : m;
+  }
+  const wantRun = canAct && (input.down('ShiftLeft') || input.down('ShiftRight') || pad.down(BTN.A) || pad.down(BTN.LB)) && fwd > 0 && P.stamina > 5;
   P.charging = wantRun && P.speed > C.walk * 0.9;
   if (wantRun) P.stamina = Math.max(0, P.stamina - dt * (P.kind === 'elephant' ? 20 : 16));
   else P.stamina = Math.min(100, P.stamina + dt * 16);
-  let target = fwd > 0 ? (wantRun ? C.run : C.walk) : fwd < 0 ? -C.back : 0;
+  let target = fwd > 0 ? (wantRun ? C.run : C.walk * fwd) : C.back * fwd;
   if (P.aiming) target *= C.aimSlow;
   if (P.specialT >= 0 && P.kind === 'elephant') target = 0;
   P.speed = damp(P.speed, target, target === 0 ? C.accel * 1.4 : C.accel, dt);
@@ -211,6 +223,10 @@ function updateAim(P, dt, input) {
   if (input.down('ArrowDown')) P.aimDist = clamp(P.aimDist - 22 * dt, 8, 62);
   if (input.down('ArrowLeft')) P.aimOff = clamp(P.aimOff + 1.4 * dt, -1.2, 1.2);
   if (input.down('ArrowRight')) P.aimOff = clamp(P.aimOff - 1.4 * dt, -1.2, 1.2);
+  if (pad.rx || pad.ry) {
+    P.aimDist = clamp(P.aimDist - pad.ry * 30 * dt, 8, 62);
+    P.aimOff = clamp(P.aimOff - pad.rx * 1.5 * dt, -1.2, 1.2);
+  }
   let tx, tz;
   if (P.mouseAim) {
     tx = P.mouseAim.x; tz = P.mouseAim.z;

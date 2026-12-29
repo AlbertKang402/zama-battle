@@ -4,14 +4,6 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>우주의 자마 전투</title>
-<meta name="description" content="전투 코끼리와 누미디아 기병으로 적군을 날려버리는 무료 브라우저 전투 게임" />
-<meta property="og:title" content="우주의 자마 전투" />
-<meta property="og:description" content="전투 코끼리로 돌격! 설치 없이 PC 브라우저에서 무료 플레이" />
-<meta property="og:type" content="website" />
-<meta property="og:url" content="https://albertkang402.github.io/zama-battle/" />
-<meta property="og:image" content="https://albertkang402.github.io/zama-battle/cover.jpg" />
-<meta name="twitter:card" content="summary_large_image" />
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐘</text></svg>" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Cinzel:wght@700;900&family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="style.css" />
@@ -22,6 +14,14 @@
   "rapier": "https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.14.0/+esm"
 } }
 </script>
+<meta name="description" content="전투 코끼리와 누미디아 기병으로 적군을 날려버리는 무료 브라우저 전투 게임" />
+<meta property="og:title" content="우주의 자마 전투" />
+<meta property="og:description" content="전투 코끼리로 돌격! 설치 없이 PC 브라우저에서 무료 플레이" />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://albertkang402.github.io/zama-battle/" />
+<meta property="og:image" content="https://albertkang402.github.io/zama-battle/cover.jpg" />
+<meta name="twitter:card" content="summary_large_image" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐘</text></svg>" />
 </head>
 <body>
 <div id="app">
@@ -53,32 +53,32 @@
       <div class="hp-box">
         <div class="name"><span id="hero-role">전투 코끼리</span> 기수 <b>우주</b></div>
         <div class="bar hp"><i id="hp-lag"></i><i id="hp-fill"></i><em id="hp-txt"></em></div>
-        <div class="bar st"><i id="st-fill"></i><em>질주 <kbd>Shift</kbd></em></div>
-        <div class="bar sp" id="sp-bar"><i id="sp-fill"></i><em id="sp-txt">필살기 <kbd>Q</kbd></em></div>
+        <div class="bar st"><i id="st-fill"></i><em>질주 <kbd class="k">Shift</kbd><kbd class="p">A</kbd></em></div>
+        <div class="bar sp" id="sp-bar"><i id="sp-fill"></i><em id="sp-txt">필살기 <kbd class="k">Q</kbd><kbd class="p">B</kbd></em></div>
       </div>
     </div>
 
     <div id="orders">
       <div class="ttl">군령</div>
-      <div class="cmd" data-o="charge"><kbd>1</kbd><span>전군 돌격</span></div>
-      <div class="cmd" data-o="hold"><kbd>2</kbd><span>대열 유지</span></div>
-      <div class="cmd" data-o="follow"><kbd>3</kbd><span>나를 따르라</span></div>
+      <div class="cmd" data-o="charge"><kbd class="k">1</kbd><kbd class="p">↑</kbd><span>전군 돌격</span></div>
+      <div class="cmd" data-o="hold"><kbd class="k">2</kbd><kbd class="p">←</kbd><span>대열 유지</span></div>
+      <div class="cmd" data-o="follow"><kbd class="k">3</kbd><kbd class="p">↓</kbd><span>나를 따르라</span></div>
     </div>
 
     <div id="weapons">
-      <div class="w" id="w-spear"><div class="ico">🔱</div><div class="wl"><b>창</b><small><kbd>Space</kbd> 찌르기</small></div></div>
-      <div class="w" id="w-bow"><div class="ico">🏹</div><div class="wl"><b id="bow-name">활</b><small><kbd>'</kbd> 조준 · <kbd>Space</kbd> 발사</small><div class="ammo" id="ammo"></div></div></div>
-      <div class="swap"><kbd>J</kbd> 무기 전환</div>
+      <div class="w" id="w-spear"><div class="ico">🔱</div><div class="wl"><b>창</b><small><kbd class="k">Space</kbd><kbd class="p">X</kbd> 찌르기</small></div></div>
+      <div class="w" id="w-bow"><div class="ico">🏹</div><div class="wl"><b id="bow-name">활</b><small><kbd class="k">'</kbd><kbd class="p">LT</kbd> 조준 · <kbd class="k">Space</kbd><kbd class="p">RT</kbd> 발사</small><div class="ammo" id="ammo"></div></div></div>
+      <div class="swap"><kbd class="k">J</kbd><kbd class="p">Y</kbd> 무기 전환</div>
     </div>
 
-    <div id="mapbox"><canvas id="minimap" width="200" height="180"></canvas><div class="mlabel">자마 평원 <small>Tab 전술 시점</small></div></div>
+    <div id="mapbox"><canvas id="minimap" width="200" height="180"></canvas><div class="mlabel">자마 평원 <small><span class="k">Tab</span><span class="p">View 버튼</span> 전술 시점</small></div></div>
 
     <div id="combo" class="hidden"><b id="combo-n">0</b><span>COMBO</span><i><u id="combo-bar"></u></i></div>
     <div id="banner"><div id="banner-main"></div><div id="banner-sub"></div></div>
     <div id="toast"></div>
-    <div id="aimhint" class="hidden">🎯 조준 중 — 마우스 또는 <kbd>↑↓←→</kbd>로 목표 지정 · <kbd>Space</kbd> 발사 · <kbd>'</kbd> 해제</div>
+    <div id="aimhint" class="hidden"><span class="k">🎯 조준 중 — 마우스 또는 <kbd>↑↓←→</kbd>로 목표 지정 · <kbd>Space</kbd> 발사 · <kbd>'</kbd> 해제</span><span class="p">🎯 조준 중 — 오른쪽 스틱으로 목표 지정 · <kbd>RT</kbd> 발사 · <kbd>LT</kbd> 떼면 해제</span></div>
     <div id="countdown"></div>
-    <div id="keys">WASD 이동 · Shift 질주 · Space 창/발사 · J 무기 전환 · ' 활 조준 · Q 필살기 · 1/2/3 군령 · Tab 전술 시점 · Esc 일시정지</div>
+    <div id="keys"><span class="k">WASD 이동 · Shift 질주 · Space 창/발사 · J 무기 전환 · ' 활 조준 · Q 필살기 · 1/2/3 군령 · Tab 전술 시점 · Esc 일시정지</span><span class="p">왼쪽 스틱 이동 · A 질주 · X/RT 창·발사 · Y 무기 전환 · LT 활 조준 · B 필살기 · 십자키 군령 · View 전술 시점 · Menu 일시정지</span></div>
   </div>
 
   <!-- ===== 로딩 ===== -->
@@ -101,7 +101,7 @@
             <li><span>활</span><i style="--v:70%"></i></li>
           </ul>
           <div class="cf-sp">🔥 불화살 3연발 · 필살기 <b>대지 진동</b></div>
-          <div class="cf-key"><kbd>1</kbd> 또는 클릭</div>
+          <div class="cf-key"><span class="k"><kbd>1</kbd> 또는 클릭</span><span class="p"><kbd>A</kbd> 선택</span></div>
         </button>
         <button class="card-f rome" data-f="rome">
           <div class="cf-top"><span class="cf-ico">🐎</span><div><small>스키피오 측 · 로마 &amp; 누미디아</small><h3>누미디아 기병</h3></div></div>
@@ -113,15 +113,22 @@
             <li><span>활</span><i style="--v:100%"></i></li>
           </ul>
           <div class="cf-sp">🏹 관통 속사 · 필살기 <b>질풍 투창</b></div>
-          <div class="cf-key"><kbd>2</kbd> 또는 클릭</div>
+          <div class="cf-key"><span class="k"><kbd>2</kbd> 또는 클릭</span><span class="p"><kbd>A</kbd> 선택</span></div>
         </button>
       </div>
-      <div class="howto">
+      <div class="howto k">
         <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 이동 · <kbd>Shift</kbd> 질주(짓밟기)</div>
         <div><kbd>J</kbd> 창 ⇄ 활 전환 · <kbd>Space</kbd> 창 찌르기</div>
         <div><kbd>'</kbd> 활 조준 · <kbd>Space</kbd> 발사 (조준 없이 쏘면 자동 조준)</div>
         <div><kbd>Q</kbd> 필살기 · <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> 아군 군령 · <kbd>Tab</kbd> 전술 시점</div>
       </div>
+      <div class="howto p">
+        <div><kbd>왼쪽 스틱</kbd> 이동 · <kbd>A</kbd> 질주(짓밟기)</div>
+        <div><kbd>Y</kbd> 창 ⇄ 활 전환 · <kbd>X</kbd> 또는 <kbd>RT</kbd> 창/발사</div>
+        <div><kbd>LT</kbd> 누르고 활 조준 · <kbd>오른쪽 스틱</kbd> 목표 지정</div>
+        <div><kbd>B</kbd> 필살기 · <kbd>십자키</kbd> 아군 군령 · <kbd>View</kbd> 전술 시점</div>
+      </div>
+      <div class="pad-note k">🎮 조이스틱 연결됨 — 조이스틱으로도 플레이할 수 있어요</div>
     </div>
   </div>
 
@@ -132,7 +139,7 @@
       <h2 id="in-title"></h2>
       <p id="in-brief"></p>
       <div class="goal" id="in-goal"></div>
-      <button id="btn-begin" class="btn">출전! <small>(Enter)</small></button>
+      <button id="btn-begin" class="btn">출전! <small class="k">(Enter)</small><small class="p">(A 버튼)</small></button>
     </div>
   </div>
 
@@ -144,10 +151,15 @@
       <button id="btn-restart" class="btn ghost">전투 재시작</button>
       <button id="btn-mute" class="btn ghost">소리 끄기</button>
       <button id="btn-quit" class="btn ghost">진영 선택으로</button>
-      <div class="howto small">
+      <div class="howto small k">
         <div><kbd>WASD</kbd> 이동 · <kbd>Shift</kbd> 질주 · <kbd>Space</kbd> 창/발사</div>
         <div><kbd>J</kbd> 무기 전환 · <kbd>'</kbd> 활 조준 (마우스/방향키로 목표)</div>
         <div><kbd>Q</kbd> 필살기 · <kbd>1/2/3</kbd> 돌격/대열/추종 · <kbd>M</kbd> 음소거</div>
+      </div>
+      <div class="howto small p">
+        <div><kbd>왼쪽 스틱</kbd> 이동 · <kbd>A</kbd> 질주 · <kbd>X</kbd>/<kbd>RT</kbd> 창·발사</div>
+        <div><kbd>Y</kbd> 무기 전환 · <kbd>LT</kbd> 활 조준 (오른쪽 스틱으로 목표)</div>
+        <div><kbd>B</kbd> 필살기 · 십자키 <kbd>↑</kbd>돌격 <kbd>←</kbd>대열 <kbd>↓</kbd>추종</div>
       </div>
     </div>
   </div>
@@ -173,6 +185,7 @@
     </div>
   </div>
 </div>
+<div id="sound-note">🔇 소리를 켜려면 마우스를 한 번 클릭하세요</div>
 <script type="module" src="src/main.js"></script>
 </body>
 </html>
